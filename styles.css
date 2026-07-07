@@ -1,0 +1,30 @@
+.pins-save-list {
+  margin-top: 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m, 4px);
+  background: var(--background-secondary);
+  padding: 4px 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.pins-save-item {
+  padding: 6px 14px;
+  font-size: var(--font-small);
+  color: var(--text-normal);
+  border-bottom: 1px solid var(--background-modifier-border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pins-save-item:last-child {
+  border-bottom: none;
+}
+
+.pins-save-empty {
+  padding: 10px 14px;
+  color: var(--text-muted);
+  font-size: var(--font-small);
+  margin: 0;
+}
