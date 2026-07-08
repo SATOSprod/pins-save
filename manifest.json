@@ -1,7 +1,7 @@
 {
   "id": "pins-save",
   "name": "Pins Save",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "minAppVersion": "1.13.0",
   "description": "Remembers which Markdown notes you pinned and re-opens them as pinned tabs the next time starts.",
   "author": "SATOSprod",
