@@ -72,19 +72,19 @@ export default class PinsSavePlugin extends Plugin {
 		this.addSettingTab(new PinsSaveSettingTab(this.app, this));
 
 		this.addCommand({
-			id: "pins-save-scan-now",
+			id: "scan-now",
 			name: "Scan pinned tabs now",
 			callback: () => this.scanAndSave(true),
 		});
 
 		this.addCommand({
-			id: "pins-save-restore-now",
+			id: "restore-now",
 			name: "Restore pinned notes now",
 			callback: () => this.restorePinned(true),
 		});
 
 		this.addCommand({
-			id: "pins-save-clear",
+			id: "clear",
 			name: "Clear saved pinned notes list",
 			callback: async () => {
 				this.settings.pinnedPaths = [];
@@ -189,7 +189,7 @@ export default class PinsSavePlugin extends Plugin {
 		return Array.from(paths);
 	}
 
-	private async scanAndSave(notify: boolean): Promise<void> {
+	async scanAndSave(notify: boolean): Promise<void> {
 		const paths = this.collectPinnedPaths();
 
 		if (paths.length === 0 && this.settings.pinnedPaths.length > 0 && !this.startupSettled) {
@@ -215,7 +215,7 @@ export default class PinsSavePlugin extends Plugin {
 		}
 	}
 
-	private async restorePinned(notify: boolean): Promise<void> {
+	async restorePinned(notify: boolean): Promise<void> {
 		const paths = this.settings.pinnedPaths;
 		if (paths.length === 0) {
 			if (notify) new Notice("Pins Save: no saved pinned notes to restore.");
@@ -282,7 +282,8 @@ export default class PinsSavePlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const loaded = (await this.loadData()) as Partial<PinsSaveSettings> | null;
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded ?? {});
 	}
 
 	async saveSettings(): Promise<void> {
@@ -307,7 +308,7 @@ class PinsSaveSettingTab extends PluginSettingTab {
 		const { containerEl } = this;
 		containerEl.empty();
 
-		containerEl.createEl("h2", { text: "Pins Save" });
+		// new Setting(containerEl).setName("Pins Save").setHeading();
 
 		new Setting(containerEl)
 			.setName("Restore pinned notes on startup")
@@ -334,7 +335,7 @@ class PinsSaveSettingTab extends PluginSettingTab {
 			.setDesc("Manually re-scan the workspace and save the current pinned notes.")
 			.addButton((btn) =>
 				btn.setButtonText("Scan now").onClick(() => {
-					void (this.plugin as any).scanAndSave(true);
+					void this.plugin.scanAndSave(true);
 				}),
 			);
 
@@ -343,7 +344,7 @@ class PinsSaveSettingTab extends PluginSettingTab {
 			.setDesc("Manually reopen and re-pin all saved notes.")
 			.addButton((btn) =>
 				btn.setButtonText("Restore now").onClick(() => {
-					void (this.plugin as any).restorePinned(true);
+					void this.plugin.restorePinned(true);
 				}),
 			);
 
@@ -353,7 +354,7 @@ class PinsSaveSettingTab extends PluginSettingTab {
 			.addButton((btn) =>
 				btn
 					.setButtonText("Clear")
-					.setWarning()
+					.setDestructive()
 					.onClick(async () => {
 						this.plugin.settings.pinnedPaths = [];
 						await this.plugin.saveSettings();
@@ -362,7 +363,7 @@ class PinsSaveSettingTab extends PluginSettingTab {
 					}),
 			);
 
-		containerEl.createEl("h3", { text: "Currently saved notes" });
+		new Setting(containerEl).setName("Currently saved notes").setHeading();
 
 		const list = containerEl.createDiv({ cls: "pins-save-list" });
 		if (this.plugin.settings.pinnedPaths.length === 0) {
