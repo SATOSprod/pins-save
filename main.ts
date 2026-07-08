@@ -61,6 +61,7 @@ export default class PinsSavePlugin extends Plugin {
 	private attachedLeaves = new WeakSet<WorkspaceLeaf>();
 	private statusBarEl: HTMLElement | null = null;
 	private restoring = false;
+	private startupSettled = false;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -128,10 +129,14 @@ export default class PinsSavePlugin extends Plugin {
 			}),
 		);
 
-		this.app.workspace.onLayoutReady(() => {
+		this.app.workspace.onLayoutReady(async () => {
 			this.attachPinnedChangeListeners();
-			if (this.settings.restoreOnStartup) {
-				void this.restorePinned(false);
+			try {
+				if (this.settings.restoreOnStartup) {
+					await this.restorePinned(false);
+				}
+			} finally {
+				this.startupSettled = true;
 			}
 		});
 	}
@@ -186,6 +191,12 @@ export default class PinsSavePlugin extends Plugin {
 
 	private async scanAndSave(notify: boolean): Promise<void> {
 		const paths = this.collectPinnedPaths();
+
+		if (paths.length === 0 && this.settings.pinnedPaths.length > 0 && !this.startupSettled) {
+			await this.restorePinned(false);
+			return;
+		}
+
 		const changed =
 			paths.length !== this.settings.pinnedPaths.length ||
 			paths.some((p, i) => p !== this.settings.pinnedPaths[i]);

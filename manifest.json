@@ -1,10 +1,10 @@
 {
   "id": "pins-save",
   "name": "Pins Save",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.7.2",
   "description": "Remembers which Markdown notes you pinned and re-opens them as pinned tabs the next time Obsidian starts.",
   "author": "SATOSprod",
-  "authorUrl": "",
+  "authorUrl": "https://github.com/SATOSprod",
   "isDesktopOnly": false
 }
