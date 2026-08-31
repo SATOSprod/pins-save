@@ -1,5 +1,6 @@
 import {
 	App,
+	FileView,
 	MarkdownView,
 	Notice,
 	Plugin,
@@ -16,6 +17,8 @@ import {
 interface PinsSaveSettings {
 	/** Vault-relative paths of markdown files that should stay pinned. */
 	pinnedPaths: string[];
+	/** Restore any tab, not just notes. */
+	saveAnyTab: boolean;
 	/** Restore pinned notes automatically on startup. */
 	restoreOnStartup: boolean;
 	/** Show a short notice after restoring pinned notes on startup. */
@@ -24,6 +27,7 @@ interface PinsSaveSettings {
 
 const DEFAULT_SETTINGS: PinsSaveSettings = {
 	pinnedPaths: [],
+	saveAnyTab: false,
 	restoreOnStartup: true,
 	showRestoreNotice: true,
 };
@@ -36,8 +40,13 @@ function isMarkdownLeaf(leaf: WorkspaceLeaf): leaf is WorkspaceLeaf & { view: Ma
 	return leaf.view instanceof MarkdownView;
 }
 
-function getLeafFilePath(leaf: WorkspaceLeaf): string | null {
-	if (!isMarkdownLeaf(leaf)) return null;
+function isFileLeaf(leaf: WorkspaceLeaf): leaf is WorkspaceLeaf & { view: FileView } {
+	return leaf.view instanceof FileView;
+}
+
+function getLeafFilePath(leaf: WorkspaceLeaf, saveAnyTab: boolean): string | null {
+	if (!isFileLeaf(leaf)) return null;
+	if (!saveAnyTab && !isMarkdownLeaf(leaf)) return null;
 	const file = leaf.view.file;
 	return file ? file.path : null;
 }
@@ -181,9 +190,9 @@ export default class PinsSavePlugin extends Plugin {
 	private collectPinnedPaths(): string[] {
 		const paths = new Set<string>();
 		this.app.workspace.iterateAllLeaves((leaf) => {
-			if (!isMarkdownLeaf(leaf)) return;
+			if (!this.settings.saveAnyTab && !isMarkdownLeaf(leaf)) return;
 			if (!isLeafPinned(leaf)) return;
-			const path = getLeafFilePath(leaf);
+			const path = getLeafFilePath(leaf, this.settings.saveAnyTab);
 			if (path) paths.add(path);
 		});
 		return Array.from(paths);
@@ -265,7 +274,7 @@ export default class PinsSavePlugin extends Plugin {
 		let found: WorkspaceLeaf | null = null;
 		this.app.workspace.iterateAllLeaves((leaf) => {
 			if (found) return;
-			if (getLeafFilePath(leaf) === path) found = leaf;
+			if (getLeafFilePath(leaf, this.settings.saveAnyTab) === path) found = leaf;
 		});
 		return found;
 	}
@@ -316,6 +325,16 @@ class PinsSaveSettingTab extends PluginSettingTab {
 			.addToggle((toggle) =>
 				toggle.setValue(this.plugin.settings.restoreOnStartup).onChange(async (value) => {
 					this.plugin.settings.restoreOnStartup = value;
+					await this.plugin.saveSettings();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Save any tab type")
+			.setDesc("Save the path of any pinned file, not just markdown files.")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.saveAnyTab).onChange(async (value) => {
+					this.plugin.settings.saveAnyTab = value;
 					await this.plugin.saveSettings();
 				}),
 			);
